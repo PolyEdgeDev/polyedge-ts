@@ -215,6 +215,8 @@ export interface Market {
   tags_slug?: string[];
   /** ERC-1155 token IDs: [Token 1, Token 2] */
   token_ids?: [string, string];
+  /** Polymarket protocol version: "v1" (CTF tokens) or "v2" (protocol v2 positions) */
+  version?: string;
 }
 
 /**
@@ -287,6 +289,8 @@ export interface MarketMetadata {
   neg_risk?: boolean;
   /** Raw JSON array of outcome display names, e.g. ["Yes", "No"] */
   outcomes?: [string, string];
+  /** Array of 2 on-chain position IDs corresponding to outcomes */
+  position_ids?: string[];
   /** Full title question describing the market condition */
   question?: string;
   /** Source URL or oracle specification for resolution */
@@ -305,8 +309,10 @@ export interface MarketMetadata {
   start_date?: string;
   /** Raw JSON array of topic tag URL slugs */
   tags_slug?: string[];
-  /** Array of 2 ERC-1155 token IDs corresponding to outcomes */
+  /** Array of 2 ERC-1155 token IDs corresponding to outcomes (clobTokenIds) */
   token_ids?: [string, string];
+  /** Polymarket protocol version: "v1" (CTF tokens) or "v2" (protocol v2 positions) */
+  version?: string;
 }
 
 /**
