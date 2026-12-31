@@ -116,7 +116,13 @@ console.log(`Today's requests: ${telemetry.total_requests}`);
 
 ---
 
-## Complete API Service Reference (28 Methods)
+## Complete API Service Reference (27 Methods)
+
+`params` is an optional object with the endpoint's query parameters:
+
+```typescript
+const leaderboard = await client.analytics.getLeaderboard({ limit: 20, time_frame: "7D", tag: "crypto", min_win_rate: 55 });
+```
 
 ### 1. Streams Service (`client.streams`)
 
@@ -125,11 +131,10 @@ console.log(`Today's requests: ${telemetry.total_requests}`);
 | `connect(streamId, options)` | `GET /streams/{id}` (SSE) | Connect to ultra-low-latency real-time SSE mempool trade stream |
 | `list()` | `GET /streams` | List all configured data streams |
 | `create(req)` | `POST /streams` | Provision a new targeted filter stream (tags, addresses, series) |
-| `get(id)` | `GET /streams/{id}` | Get stream metadata and configuration by ID |
 | `updateMetadata(id, req)` | `PUT /streams/{id}/meta` | Update stream name and description |
 | `updateSubscription(id, req)` | `PUT /streams/{id}/subscription` | Hot-reload market filters (addresses, tags, series) on active stream |
 | `delete(id)` | `DELETE /streams/{id}` | Delete stream by ID |
-| `getActiveSessions()` | `GET /sessions` | List all active live SSE connections across streams |
+| `getActiveSessions(params)` | `GET /sessions` | List all active live SSE connections across streams |
 | `disconnectSession(connId)` | `DELETE /sessions/{id}` | Disconnect one of your active SSE connections by `conn_id` |
 | `getSessionHistory(params)` | `GET /sessions/history` | Query historical SSE connection logs and durations |
 
@@ -138,11 +143,11 @@ console.log(`Today's requests: ${telemetry.total_requests}`);
 | Method | HTTP | Description |
 | :--- | :--- | :--- |
 | `getLeaderboard(params)` | `GET /v2/analytics/leaderboard` | Top profitable traders ranked by realized PnL, volume, and ROI |
-| `getTrader(address)` | `GET /v2/traders/{address}` | Comprehensive trader intelligence profile, taker tier, and top tags |
-| `getTraderHourlyStats(address)` | `GET /v2/traders/{address}/hourly_stats` | 24-hour hourly trading PnL and volume breakdown |
+| `getTrader(address, params)` | `GET /v2/traders/{address}` | Comprehensive trader intelligence profile, taker tier, and top tags |
+| `getTraderHourlyStats(address, params)` | `GET /v2/traders/{address}/hourly_stats` | 24-hour hourly trading PnL and volume breakdown |
 | `getTraderMarkets(address, params)` | `GET /v2/traders/{address}/markets` | Historical market positions and settled outcomes by trader |
-| `getTraderMarketOrders(addr, marketId, params)` | `GET /v2/traders/{address}/markets/{id}/orders` | Order fill details for a specific trader in a specific market |
-| `getMarket(id)` | `GET /v2/markets/{id}` | Prediction market detail, top 20 earners, and volume attribution |
+| `getTraderMarketOrders(address, marketId)` | `GET /v2/traders/{address}/markets/{id}/orders` | Order fill details for a specific trader in a specific market |
+| `getMarket(id, params)` | `GET /v2/markets/{id}` | Prediction market detail, top 20 earners, and volume attribution |
 | `getDeposits(params)` | `GET /v2/analytics/deposits` | 60-day aggregated trader deposit summaries (>= 100 pUSD) |
 
 ### 3. Account Service (`client.account`)
@@ -154,8 +159,8 @@ console.log(`Today's requests: ${telemetry.total_requests}`);
 | `createKey(req)` | `POST /v2/user/keys` | Generate a new API key with custom name |
 | `updateKey(key, req)` | `PATCH /v2/user/keys/{key}` | Enable, disable, or rename an API key |
 | `deleteKey(key)` | `DELETE /v2/user/keys/{key}` | Revoke and delete an API key |
-| `getLedger(params)` | `GET /v2/user/ledger` | Balance ledger transaction records |
-| `getTelemetry()` | `GET /v2/user/telemetry` | Daily request count and per-endpoint usage telemetry |
+| `getLedger()` | `GET /v2/user/ledger` | Balance ledger transaction records |
+| `getTelemetry(params)` | `GET /v2/user/telemetry` | Daily request count and per-endpoint usage telemetry |
 
 ### 4. Subscription Service (`client.subscription`)
 

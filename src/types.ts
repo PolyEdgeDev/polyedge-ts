@@ -173,14 +173,18 @@ export interface LiveOrder {
  * Data model for LiveTransaction
  */
 export interface LiveTransaction {
-  /** List of matched maker limit orders filled in this transaction */
+  /** List of matched maker limit orders filled in this match */
   makers?: LiveOrder[];
   /** Associated Polymarket prediction market condition and metadata */
   market?: Market;
+  /** 0-based position of this match among the matches its transaction settles (0 for a transaction with one match). A transaction can settle several matches, each streamed as its own event with the same tx_hash; (tx_hash, match_index) identifies a streamed match */
+  match_index?: number;
   /** Taker order execution details that initiated the match against the CLOB */
   taker?: LiveOrder;
   /** ISO 8601 UTC timestamp (millisecond precision) indicating when the pending transaction was detected in the mempool */
   timestamp?: string;
+  /** Polymarket's own ID of the match ("0x" + 64 hex digits, lowercase), from the batch item that settles it. Empty when the match was sent to the exchange directly instead of in a batch */
+  trade_id?: string;
   /** Canonical Ethereum/Polygon on-chain transaction hash confirming the match execution */
   tx_hash?: string;
 }

@@ -13,6 +13,126 @@ export interface PolyEdgeClientOptions {
 /** Base requester helper shared by services */
 export type Requester = <T>(baseUrl: string, endpoint: string, options?: RequestInit) => Promise<T>;
 
+/** Query parameters of StreamsService.getActiveSessions */
+export interface GetActiveSessionsParams {
+  /** Optional Stream ID filter */
+  stream_id?: string;
+}
+
+/** Query parameters of StreamsService.getSessionHistory */
+export interface GetSessionHistoryParams {
+  /** Optional Stream ID filter */
+  stream_id?: string;
+}
+
+/** Query parameters of AnalyticsService.getDeposits */
+export interface GetDepositsParams {
+  /** Ethereum wallet addresses (comma-separated, max 100 addresses, case-insensitive, e.g. 0x...,0x...) */
+  addresses?: string;
+  /** Minimum total deposit amount in USD (e.g. 100 for $100) */
+  min_amount?: number;
+  /** Maximum total deposit amount in USD (e.g. 50000 for $50,000) */
+  max_amount?: number;
+  /** Earliest 60-day first deposit time (RFC3339) */
+  first_deposit_min?: string;
+  /** Latest 60-day first deposit time (RFC3339) */
+  first_deposit_max?: string;
+  /** Earliest last deposit time (RFC3339) */
+  last_deposit_min?: string;
+  /** Latest last deposit time (RFC3339) */
+  last_deposit_max?: string;
+  /** Earliest first trade time (RFC3339) */
+  first_trade_min?: string;
+  /** Latest first trade time (RFC3339) */
+  first_trade_max?: string;
+  /** Earliest last trade time (RFC3339) */
+  last_trade_min?: string;
+  /** Latest last trade time (RFC3339) */
+  last_trade_max?: string;
+  /** Sorting field (one of: total_deposit, deposit_count, first_deposit_at, last_deposit_at, first_trade_at, last_trade_at) */
+  sort_by?: string;
+  /** Sort order (one of: desc, asc) */
+  order?: string;
+  /** Number of records to return (1-200) */
+  limit?: number;
+  /** Pagination offset */
+  offset?: number;
+}
+
+/** Query parameters of AnalyticsService.getLeaderboard */
+export interface GetLeaderboardParams {
+  /** Time window (1H, 4H, 1D, 3D, 7D, 30D) */
+  time_frame?: string;
+  /** Ranking metric (one of: pnl, roi, win_rate, market_count) */
+  sort_by?: string;
+  /** Market category tag slug (one of: all, sports, crypto, geopolitics, politics, finance, esports, pop-culture, tech, economy, weather, elections, tweets-markets, basketball, baseball, hockey, soccer, tennis, counter-strike-2, dota-2, league-of-legends, 5M, 15M) */
+  tag?: string;
+  /** Number of traders to return (1-100) */
+  limit?: number;
+  /** Offset for pagination */
+  offset?: number;
+  /** Minimum win rate filter (0.0 - 100.0) */
+  min_win_rate?: number;
+  /** Maximum win rate filter (0.0 - 100.0) */
+  max_win_rate?: number;
+  /** Minimum ROI percentage filter */
+  min_roi?: number;
+  /** Maximum ROI percentage filter */
+  max_roi?: number;
+  /** Minimum realized PnL in whole USD (e.g. 100 for $100) */
+  min_pnl?: number;
+  /** Minimum resolved prediction markets traded */
+  min_market_count?: number;
+  /** Maximum resolved prediction markets traded */
+  max_market_count?: number;
+  /** Filter traders active within the last N hours */
+  last_active_hours?: number;
+}
+
+/** Query parameters of AnalyticsService.getMarket */
+export interface GetMarketParams {
+  /** Include individual fill orders for top earners */
+  include_orders?: boolean;
+}
+
+/** Query parameters of AnalyticsService.getTrader */
+export interface GetTraderParams {
+  /** Market category tag filter (e.g. sports, crypto, politics, all) */
+  tag?: string;
+  /** Optional series slug filter */
+  series?: string;
+}
+
+/** Query parameters of AnalyticsService.getTraderHourlyStats */
+export interface GetTraderHourlyStatsParams {
+  /** Market category tag filter */
+  tag?: string;
+  /** Market series filter */
+  series?: string;
+}
+
+/** Query parameters of AnalyticsService.getTraderMarkets */
+export interface GetTraderMarketsParams {
+  /** Page limit (1-100) */
+  limit?: number;
+  /** Pagination offset */
+  offset?: number;
+  /** Market category tag filter */
+  tag?: string;
+  /** Market series filter */
+  series?: string;
+  /** Filter by market resolution status: 'active', 'resolved', or 'all' (default: 'all') */
+  status?: string;
+  /** Include individual fill orders for each market */
+  include_orders?: boolean;
+}
+
+/** Query parameters of AccountService.getTelemetry */
+export interface GetTelemetryParams {
+  /** Target date (YYYY-MM-DD), defaults to today */
+  date?: string;
+}
+
 /** Streams Service: APIs for streams operations */
 export class StreamsService {
   private readonly request: Requester;
@@ -43,7 +163,7 @@ export class StreamsService {
 
   /**
    * List User Streams
-   * Returns custom and managed real-time trade streams configured by the user.
+   * Returns custom and managed real-time streams provisioned by the user
    * @returns Models.UserStreamsResponse
    */
   public async list(): Promise<Models.UserStreamsResponse> {
@@ -52,7 +172,7 @@ export class StreamsService {
 
   /**
    * Create Filtered Order Stream
-   * Provisions a new custom real-time stream with optional address, tag, or series filters.
+   * Provisions a new custom real-time stream subject to account quotas (max_streams, max_naked_streams, max_filter_addrs, max_filter_tags, max_filter_series)
    * @param req Request payload
    * @returns Models.UserStreamResponse
    */
@@ -61,19 +181,9 @@ export class StreamsService {
   }
 
   /**
-   * Get Stream Metadata
-   * Fetches metadata, active sessions count, and filter configuration for a specific stream.
-   * @param id Stream unique ID
-   * @returns Models.UserStreamResponse
-   */
-  public async get(id: string): Promise<Models.UserStreamResponse> {
-    return this.request<Models.UserStreamResponse>(this.streamBaseUrl, `/streams/${id}/meta`, { method: 'GET' });
-  }
-
-  /**
    * Delete Stream
-   * Permanently removes a stream and gracefully disconnects all connected listener sessions.
-   * @param id Stream unique ID
+   * Permanently removes a stream and gracefully disconnects all connected listener sessions
+   * @param id Stream ID
    * @returns Models.DeleteStreamResponse
    */
   public async delete(id: string): Promise<Models.DeleteStreamResponse> {
@@ -82,8 +192,8 @@ export class StreamsService {
 
   /**
    * Update Stream Metadata
-   * Updates operational attributes of the stream, such as nickname or enabled/disabled status.
-   * @param id Stream unique ID
+   * Updates operational attributes of the stream, such as nickname or enabled/disabled status
+   * @param id Stream ID
    * @param req Request payload
    * @returns Models.UserStreamResponse
    */
@@ -93,8 +203,8 @@ export class StreamsService {
 
   /**
    * Update Stream Filter Subscription
-   * Dynamically mutates monitored wallet addresses, market tags, or series slugs without disconnecting SSE clients.
-   * @param id Stream unique ID
+   * Dynamically mutates monitored wallet addresses, market tags, or series slugs without disconnecting SSE clients
+   * @param id Stream ID
    * @param req Request payload
    * @returns Models.UserStreamResponse
    */
@@ -104,16 +214,20 @@ export class StreamsService {
 
   /**
    * List All User Active Sessions
-   * Returns all currently connected active SSE listeners for this account.
+   * Returns all currently connected active SSE listener sessions across all streams owned by the user
+   * @param params Optional query parameters
    * @returns Models.UserActiveSessionsResponse
    */
-  public async getActiveSessions(): Promise<Models.UserActiveSessionsResponse> {
-    return this.request<Models.UserActiveSessionsResponse>(this.streamBaseUrl, `/sessions`, { method: 'GET' });
+  public async getActiveSessions(params: GetActiveSessionsParams = {}): Promise<Models.UserActiveSessionsResponse> {
+    const query = new URLSearchParams();
+    if (params.stream_id !== undefined) query.set('stream_id', String(params.stream_id));
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<Models.UserActiveSessionsResponse>(this.streamBaseUrl, `/sessions${qs}`, { method: 'GET' });
   }
 
   /**
    * Disconnect User Stream Connection
-   * Terminates an active SSE stream connection owned by this account, identified by its conn_id from getActiveSessions.
+   * Terminates an active SSE stream connection owned by the authenticated user using conn_id
    * @param id Connection ID (conn_...)
    * @returns Models.UserDisconnectSessionResponse
    */
@@ -123,15 +237,13 @@ export class StreamsService {
 
   /**
    * List User Stream Session History
-   * Returns historical SSE connection logs including duration and pushed transactions count.
-   * @param params.limit Max records to return
-   * @param params.offset Pagination offset
+   * Returns historical SSE connection logs (duration, pushed transaction count, disconnect reasons) for the authenticated user, up to 100 records
+   * @param params Optional query parameters
    * @returns Models.UserSessionHistoryResponse
    */
-  public async getSessionHistory(params: { limit?: number; offset?: number } = {}): Promise<Models.UserSessionHistoryResponse> {
+  public async getSessionHistory(params: GetSessionHistoryParams = {}): Promise<Models.UserSessionHistoryResponse> {
     const query = new URLSearchParams();
-    if (params.limit !== undefined) query.set('limit', String(params.limit));
-    if (params.offset !== undefined) query.set('offset', String(params.offset));
+    if (params.stream_id !== undefined) query.set('stream_id', String(params.stream_id));
     const qs = query.toString() ? `?${query.toString()}` : '';
     return this.request<Models.UserSessionHistoryResponse>(this.streamBaseUrl, `/sessions/history${qs}`, { method: 'GET' });
   }
@@ -154,13 +266,26 @@ export class AnalyticsService {
 
   /**
    * 60-Day Trader Deposit Analytics
-   * Returns 60-day aggregated deposit summary and individual transaction breakdown for top traders.
-   * @param params.limit Max records to return
-   * @param params.offset Pagination offset
+   * Returns 60-day aggregated deposit summaries for trader addresses with cumulative deposits >= 100 pUSD.
+   * Requires an Individual plan subscription or higher.
+   * @param params Optional query parameters
    * @returns Models.DepositQueryResult
    */
-  public async getDeposits(params: { limit?: number; offset?: number } = {}): Promise<Models.DepositQueryResult> {
+  public async getDeposits(params: GetDepositsParams = {}): Promise<Models.DepositQueryResult> {
     const query = new URLSearchParams();
+    if (params.addresses !== undefined) query.set('addresses', String(params.addresses));
+    if (params.min_amount !== undefined) query.set('min_amount', String(params.min_amount));
+    if (params.max_amount !== undefined) query.set('max_amount', String(params.max_amount));
+    if (params.first_deposit_min !== undefined) query.set('first_deposit_min', String(params.first_deposit_min));
+    if (params.first_deposit_max !== undefined) query.set('first_deposit_max', String(params.first_deposit_max));
+    if (params.last_deposit_min !== undefined) query.set('last_deposit_min', String(params.last_deposit_min));
+    if (params.last_deposit_max !== undefined) query.set('last_deposit_max', String(params.last_deposit_max));
+    if (params.first_trade_min !== undefined) query.set('first_trade_min', String(params.first_trade_min));
+    if (params.first_trade_max !== undefined) query.set('first_trade_max', String(params.first_trade_max));
+    if (params.last_trade_min !== undefined) query.set('last_trade_min', String(params.last_trade_min));
+    if (params.last_trade_max !== undefined) query.set('last_trade_max', String(params.last_trade_max));
+    if (params.sort_by !== undefined) query.set('sort_by', String(params.sort_by));
+    if (params.order !== undefined) query.set('order', String(params.order));
     if (params.limit !== undefined) query.set('limit', String(params.limit));
     if (params.offset !== undefined) query.set('offset', String(params.offset));
     const qs = query.toString() ? `?${query.toString()}` : '';
@@ -169,80 +294,101 @@ export class AnalyticsService {
 
   /**
    * Top Traders PnL Leaderboard
-   * Queries ranked traders across timeframes with PnL, volume, win rate, and performance metrics.
-   * @param params.limit Max traders to return
-   * @param params.offset Pagination offset
+   * Queries ranked traders across timeframes (1H, 4H, 1D, 3D, 7D, 30D) with optional filters
+   * @param params Optional query parameters
    * @returns Models.LeaderboardResponse
    */
-  public async getLeaderboard(params: { limit?: number; offset?: number } = {}): Promise<Models.LeaderboardResponse> {
+  public async getLeaderboard(params: GetLeaderboardParams = {}): Promise<Models.LeaderboardResponse> {
     const query = new URLSearchParams();
+    if (params.time_frame !== undefined) query.set('time_frame', String(params.time_frame));
+    if (params.sort_by !== undefined) query.set('sort_by', String(params.sort_by));
+    if (params.tag !== undefined) query.set('tag', String(params.tag));
     if (params.limit !== undefined) query.set('limit', String(params.limit));
     if (params.offset !== undefined) query.set('offset', String(params.offset));
+    if (params.min_win_rate !== undefined) query.set('min_win_rate', String(params.min_win_rate));
+    if (params.max_win_rate !== undefined) query.set('max_win_rate', String(params.max_win_rate));
+    if (params.min_roi !== undefined) query.set('min_roi', String(params.min_roi));
+    if (params.max_roi !== undefined) query.set('max_roi', String(params.max_roi));
+    if (params.min_pnl !== undefined) query.set('min_pnl', String(params.min_pnl));
+    if (params.min_market_count !== undefined) query.set('min_market_count', String(params.min_market_count));
+    if (params.max_market_count !== undefined) query.set('max_market_count', String(params.max_market_count));
+    if (params.last_active_hours !== undefined) query.set('last_active_hours', String(params.last_active_hours));
     const qs = query.toString() ? `?${query.toString()}` : '';
     return this.request<Models.LeaderboardResponse>(this.apiBaseUrl, `/v2/analytics/leaderboard${qs}`, { method: 'GET' });
   }
 
   /**
    * Get Prediction Market Detail
-   * Fetches standardized market metadata matching on-chain condition IDs and NegRisk parameters.
-   * @param id Market numeric ID or condition ID
+   * Fetches standardized market metadata matching exporter format, total volume, distributed PnL, trader counts, and top 20 winners with execution orders (supports lookup by numeric ID, condition ID, or market slug)
+   * @param id Polymarket market numeric ID, condition ID (0x...), or URL slug
+   * @param params Optional query parameters
    * @returns Models.MarketDetailResponse
    */
-  public async getMarket(id: string): Promise<Models.MarketDetailResponse> {
-    return this.request<Models.MarketDetailResponse>(this.apiBaseUrl, `/v2/markets/${id}`, { method: 'GET' });
+  public async getMarket(id: string, params: GetMarketParams = {}): Promise<Models.MarketDetailResponse> {
+    const query = new URLSearchParams();
+    if (params.include_orders !== undefined) query.set('include_orders', String(params.include_orders));
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<Models.MarketDetailResponse>(this.apiBaseUrl, `/v2/markets/${id}${qs}`, { method: 'GET' });
   }
 
   /**
    * Get Trader Intelligence Profile
-   * Fetches trader identity dossier, pUSD balance, total PnL, win rates, and ranking metrics.
-   * @param address Trader Polygon/Ethereum wallet address
+   * Fetches trader identity dossier, pUSD balance, taker tier, and top category tag breakdowns
+   * @param address EVM address (0x...)
+   * @param params Optional query parameters
    * @returns Models.TraderProfileResponse
    */
-  public async getTrader(address: string): Promise<Models.TraderProfileResponse> {
-    return this.request<Models.TraderProfileResponse>(this.apiBaseUrl, `/v2/traders/${address}`, { method: 'GET' });
+  public async getTrader(address: string, params: GetTraderParams = {}): Promise<Models.TraderProfileResponse> {
+    const query = new URLSearchParams();
+    if (params.tag !== undefined) query.set('tag', String(params.tag));
+    if (params.series !== undefined) query.set('series', String(params.series));
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<Models.TraderProfileResponse>(this.apiBaseUrl, `/v2/traders/${address}${qs}`, { method: 'GET' });
   }
 
   /**
    * Get Hourly PnL Equity Curve
-   * Provides 1-hour bucketed historical equity curves and trade metrics for a specific trader.
-   * @param address Trader Polygon/Ethereum wallet address
+   * Provides 1-hour bucketed historical equity changes, trading volumes, cost basis, fees, and win counts
+   * @param address EVM address (0x...)
+   * @param params Optional query parameters
    * @returns Models.TraderHourlyStatsResponse
    */
-  public async getTraderHourlyStats(address: string): Promise<Models.TraderHourlyStatsResponse> {
-    return this.request<Models.TraderHourlyStatsResponse>(this.apiBaseUrl, `/v2/traders/${address}/hourly_stats`, { method: 'GET' });
+  public async getTraderHourlyStats(address: string, params: GetTraderHourlyStatsParams = {}): Promise<Models.TraderHourlyStatsResponse> {
+    const query = new URLSearchParams();
+    if (params.tag !== undefined) query.set('tag', String(params.tag));
+    if (params.series !== undefined) query.set('series', String(params.series));
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<Models.TraderHourlyStatsResponse>(this.apiBaseUrl, `/v2/traders/${address}/hourly_stats${qs}`, { method: 'GET' });
   }
 
   /**
    * Get Trader Market Participation History
-   * Queries resolved and active prediction markets traded by the specified wallet address.
-   * @param address Trader Polygon/Ethereum wallet address
-   * @param params.limit Max markets to return
-   * @param params.offset Pagination offset
+   * Queries resolved and active prediction market positions, PnL per market, and execution records
+   * @param address EVM address (0x...)
+   * @param params Optional query parameters
    * @returns Models.TraderHistoryResponse
    */
-  public async getTraderMarkets(address: string, params: { limit?: number; offset?: number } = {}): Promise<Models.TraderHistoryResponse> {
+  public async getTraderMarkets(address: string, params: GetTraderMarketsParams = {}): Promise<Models.TraderHistoryResponse> {
     const query = new URLSearchParams();
     if (params.limit !== undefined) query.set('limit', String(params.limit));
     if (params.offset !== undefined) query.set('offset', String(params.offset));
+    if (params.tag !== undefined) query.set('tag', String(params.tag));
+    if (params.series !== undefined) query.set('series', String(params.series));
+    if (params.status !== undefined) query.set('status', String(params.status));
+    if (params.include_orders !== undefined) query.set('include_orders', String(params.include_orders));
     const qs = query.toString() ? `?${query.toString()}` : '';
     return this.request<Models.TraderHistoryResponse>(this.apiBaseUrl, `/v2/traders/${address}/markets${qs}`, { method: 'GET' });
   }
 
   /**
    * Get Trader Orders in Market
-   * Retrieves granular fill events, side, price, and token outcomes for a trader in a given market.
-   * @param address Trader wallet address
-   * @param id Market numeric ID
-   * @param params.limit Max orders to return
-   * @param params.offset Pagination offset
+   * Returns chronological compacted order fills (execution time, outcome, side, shares, USDC value, taker flag, and fee) executed by a trader in a specific prediction market
+   * @param address EVM address (0x...)
+   * @param id Polymarket numeric market ID
    * @returns Models.UserOrdersResponse
    */
-  public async getTraderMarketOrders(address: string, id: string, params: { limit?: number; offset?: number } = {}): Promise<Models.UserOrdersResponse> {
-    const query = new URLSearchParams();
-    if (params.limit !== undefined) query.set('limit', String(params.limit));
-    if (params.offset !== undefined) query.set('offset', String(params.offset));
-    const qs = query.toString() ? `?${query.toString()}` : '';
-    return this.request<Models.UserOrdersResponse>(this.apiBaseUrl, `/v2/traders/${address}/markets/${id}/orders${qs}`, { method: 'GET' });
+  public async getTraderMarketOrders(address: string, id: string): Promise<Models.UserOrdersResponse> {
+    return this.request<Models.UserOrdersResponse>(this.apiBaseUrl, `/v2/traders/${address}/markets/${id}/orders`, { method: 'GET' });
   }
 
 }
@@ -263,7 +409,7 @@ export class AccountService {
 
   /**
    * Get Current Profile
-   * Retrieves the authenticated user profile, tier subscription status, and available USDC balance.
+   * Returns user identity, subscription tier, expiration, and deposit balance
    * @returns Models.UserProfile
    */
   public async getProfile(): Promise<Models.UserProfile> {
@@ -272,7 +418,7 @@ export class AccountService {
 
   /**
    * List API Keys
-   * Lists all active and revoked API keys issued to the authenticated account.
+   * Returns all API keys owned by the user
    * @returns Models.UserKeysResponse
    */
   public async listKeys(): Promise<Models.UserKeysResponse> {
@@ -281,7 +427,7 @@ export class AccountService {
 
   /**
    * Create API Key
-   * Generates a new authenticated API key token with optional memo label.
+   * Generates a new secure "polyedge-v2-" API key subject to account tier key limits
    * @param req Request payload
    * @returns Models.UserAPIKey
    */
@@ -291,8 +437,8 @@ export class AccountService {
 
   /**
    * Update API Key
-   * Modifies label memo or operational status of an existing API key.
-   * @param key API key string
+   * Updates attributes of an existing API key, such as name or active/disabled status
+   * @param key API Key string (polyedge-v2-...)
    * @param req Request payload
    * @returns Models.UserAPIKey
    */
@@ -302,8 +448,8 @@ export class AccountService {
 
   /**
    * Revoke API Key
-   * Permanently revokes and deactivates an API key token.
-   * @param key API key string
+   * Permanently disables and deletes an API key
+   * @param key API Key string (polyedge-v2-...)
    * @returns Models.DeleteKeyResponse
    */
   public async deleteKey(key: string): Promise<Models.DeleteKeyResponse> {
@@ -312,26 +458,24 @@ export class AccountService {
 
   /**
    * List User Balance Ledger
-   * Lists chronological ledger entries (subscription billing charges, deposits, withdrawals).
-   * @param params.limit Max entries to return
-   * @param params.offset Pagination offset
+   * Returns unified financial audit trail (deposits, subscription payments, administrative adjustments)
    * @returns Models.UserLedgerResponse
    */
-  public async getLedger(params: { limit?: number; offset?: number } = {}): Promise<Models.UserLedgerResponse> {
-    const query = new URLSearchParams();
-    if (params.limit !== undefined) query.set('limit', String(params.limit));
-    if (params.offset !== undefined) query.set('offset', String(params.offset));
-    const qs = query.toString() ? `?${query.toString()}` : '';
-    return this.request<Models.UserLedgerResponse>(this.apiBaseUrl, `/v2/user/ledger${qs}`, { method: 'GET' });
+  public async getLedger(): Promise<Models.UserLedgerResponse> {
+    return this.request<Models.UserLedgerResponse>(this.apiBaseUrl, `/v2/user/ledger`, { method: 'GET' });
   }
 
   /**
    * Get Account Telemetry & Limits
-   * Provides live usage statistics, quota limits, and remaining streaming bandwidth.
+   * Returns quota consumption, daily QPS telemetry, and request count breakdown
+   * @param params Optional query parameters
    * @returns Models.UserTelemetryResponse
    */
-  public async getTelemetry(): Promise<Models.UserTelemetryResponse> {
-    return this.request<Models.UserTelemetryResponse>(this.apiBaseUrl, `/v2/user/telemetry`, { method: 'GET' });
+  public async getTelemetry(params: GetTelemetryParams = {}): Promise<Models.UserTelemetryResponse> {
+    const query = new URLSearchParams();
+    if (params.date !== undefined) query.set('date', String(params.date));
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return this.request<Models.UserTelemetryResponse>(this.apiBaseUrl, `/v2/user/telemetry${qs}`, { method: 'GET' });
   }
 
 }
@@ -352,7 +496,7 @@ export class SubscriptionService {
 
   /**
    * List Public Tiers Catalog
-   * Returns plan tiers (Free, Starter, Pro, Growth, Whale) with limits and pricing details.
+   * Returns tiers (Free, Starter, Pro, Growth) with monthly/quarterly/yearly pricing in micro-USD and stream limits
    * @returns Models.Tier[]
    */
   public async listTiers(): Promise<Models.Tier[]> {
@@ -361,7 +505,7 @@ export class SubscriptionService {
 
   /**
    * Get Subscription Quote
-   * Calculates prorated billing amounts for subscribing to or upgrading a tier plan.
+   * Calculates cost, prorated credit from active plan, and discount without committing purchase
    * @param req Request payload
    * @returns Models.QuoteSubscriptionResponse
    */
@@ -371,7 +515,7 @@ export class SubscriptionService {
 
   /**
    * Purchase / Upgrade Tier Subscription
-   * Executes purchase, renewal, or upgrade of an active subscription tier plan.
+   * Deducts USDC balance to activate or extend a tier plan for monthly, quarterly, or yearly duration
    * @param req Request payload
    * @returns Models.SubscribeResponse
    */
@@ -381,7 +525,7 @@ export class SubscriptionService {
 
   /**
    * Validate Promo Code
-   * Verifies validity, discount percentage, and applicable plans for a promotion coupon code.
+   * Validates promo code eligibility, expiration, and calculates the resulting discount
    * @param req Request payload
    * @returns Models.ValidatePromoCodeResponse
    */
